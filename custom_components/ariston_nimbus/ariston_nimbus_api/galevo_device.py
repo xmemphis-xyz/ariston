@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 
 import logging
+import time
 from datetime import date
 from typing import Any, Optional
 
@@ -33,6 +34,9 @@ _LOGGER = logging.getLogger(__name__)
 # Unknown weather codes already reported, so the log is not flooded.
 _UNKNOWN_WEATHER_CODES_LOGGED: set = set()
 
+# How long a menu item keeps its last value when the cloud omits it.
+MENU_ITEM_MAX_AGE_SECONDS = 15 * 60
+
 # Heat pump mode (menu item 340) values meaning "Defrost".
 HEAT_PUMP_DEFROST_MODES = frozenset({9, 17})
 
@@ -53,6 +57,8 @@ class AristonGalevoDevice(AristonDevice):
         self.consumptions_settings: dict[str, Any] = dict()
         self.energy_account: dict[str, Any] = dict()
         self.menu_items: list[dict[str, Any]] = list()
+        self._menu_item_cache: dict[Any, tuple[float, dict[str, Any]]] = dict()
+        self.menu_poll_stats: dict[str, int] = {"ok": 0, "failed": 0}
 
     @property
     def consumption_type(self) -> str:
@@ -114,7 +120,7 @@ class AristonGalevoDevice(AristonDevice):
         if len(self.features) == 0:
             await self.async_get_features()
 
-        (self.data, self.menu_items) = await asyncio.gather(
+        (self.data, menu_items) = await asyncio.gather(
             self.api.async_get_properties(
                 self.gw,
                 self.features,
@@ -122,8 +128,36 @@ class AristonGalevoDevice(AristonDevice):
                 self.umsys,
             ),
             self.api.async_get_menu_items(self.gw),
+            return_exceptions=True,
         )
+        if isinstance(self.data, BaseException):
+            raise self.data
+        self._merge_menu_items(menu_items)
         self._update_state()
+
+    def _merge_menu_items(self, new_items: Any, now: Optional[float] = None) -> None:
+        """Merge freshly polled menu items with recent ones.
+
+        The Ariston cloud intermittently rejects the menu request or omits
+        items. Values that are missing now keep their last reading for
+        MENU_ITEM_MAX_AGE_SECONDS, so operating sensors do not flicker to
+        unavailable between successful polls.
+        """
+        now = time.monotonic() if now is None else now
+        stats = self.menu_poll_stats
+        if isinstance(new_items, BaseException) or not isinstance(new_items, list):
+            stats["failed"] += 1
+            _LOGGER.debug("Menu items poll failed: %s", new_items)
+            new_items = []
+        else:
+            stats["ok"] += 1
+        for item in new_items:
+            if isinstance(item, dict) and item.get("id") is not None and not item.get("error"):
+                self._menu_item_cache[item["id"]] = (now, item)
+        for item_id, (seen, _) in list(self._menu_item_cache.items()):
+            if now - seen > MENU_ITEM_MAX_AGE_SECONDS:
+                del self._menu_item_cache[item_id]
+        self.menu_items = [item for _, item in self._menu_item_cache.values()]
 
     def _get_features(self) -> None:
         """Set custom features"""

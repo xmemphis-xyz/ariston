@@ -82,6 +82,11 @@ async def async_get_config_entry_diagnostics(
         ),
         "menu_items_polled": list(getattr(device, "menu_items", []) or []),
         "bus_errors": list(getattr(device, "bus_errors_list", []) or []),
+        "poll_stats": {
+            "menu_items": dict(getattr(device, "menu_poll_stats", {}) or {}),
+            "failed_updates": getattr(coordinator, "failed_updates", None),
+            "failures_ridden_out": getattr(coordinator, "skipped_failures", None),
+        },
     }
 
     diagnostics["menu_items_scan"] = hass.data[DOMAIN][entry.unique_id].get(

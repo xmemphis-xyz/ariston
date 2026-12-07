@@ -151,6 +151,36 @@ class MenuItemValueTests(unittest.TestCase):
         self.assertTrue(device.zone_has_room_sensor(2))
 
 
+class MenuMergeTests(unittest.TestCase):
+    """Missing or failed menu polls keep recent values for a while."""
+
+    def test_failed_poll_keeps_values(self):
+        device = _device([])
+        device._merge_menu_items([{"id": 340, "value": 3.0}, {"id": 119, "value": 90}], now=0)
+        device._merge_menu_items(RuntimeError(500), now=60)
+        self.assertEqual(device.get_menu_item_text(340), "3")
+        self.assertEqual(device.menu_poll_stats, {"ok": 1, "failed": 1})
+
+    def test_fallback_poll_keeps_extended_items(self):
+        device = _device([])
+        device._merge_menu_items([{"id": 340, "value": 3.0}, {"id": 119, "value": 90}], now=0)
+        device._merge_menu_items([{"id": 119, "value": 80}], now=180)
+        self.assertEqual(device.get_menu_item_value(340), 3.0)
+        self.assertEqual(device.get_menu_item_value(119), 80)
+
+    def test_values_expire(self):
+        device = _device([])
+        device._merge_menu_items([{"id": 340, "value": 3.0}], now=0)
+        device._merge_menu_items([], now=16 * 60)
+        self.assertFalse(device.has_menu_item(340))
+
+    def test_new_value_replaces_old(self):
+        device = _device([])
+        device._merge_menu_items([{"id": 340, "value": 3.0}], now=0)
+        device._merge_menu_items([{"id": 340, "value": 9.0}], now=60)
+        self.assertTrue(device.is_defrost_active)
+
+
 class MenuPollingFallbackTests(unittest.TestCase):
     """A rejected extended menu request falls back to the basic items."""
 

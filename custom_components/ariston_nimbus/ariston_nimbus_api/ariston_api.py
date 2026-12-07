@@ -730,10 +730,14 @@ class AristonAPI:
         if the cloud rejects it, fall back to the basic items so signal
         strength keeps working on devices that lack some parameters.
         """
+        url = f"{self.__api_url}{ARISTON_MENU_ITEMS}/{gw_id}?menuItems={MenuItemNames.values()}"
         try:
-            items = await self._async_get_no_retry(
-                f"{self.__api_url}{ARISTON_MENU_ITEMS}/{gw_id}?menuItems={MenuItemNames.values()}"
-            )
+            try:
+                items = await self._async_get_no_retry(url)
+            except ConnectionException:
+                # Transient cloud errors are common; one quick retry.
+                await asyncio.sleep(2)
+                items = await self._async_get_no_retry(url)
             if isinstance(items, list):
                 return items
         except ConnectionException as err:

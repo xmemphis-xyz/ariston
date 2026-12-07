@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.16
+
+- Fix operating sensors flickering to unavailable. The Ariston cloud often
+  fails single polls or omits menu items; now:
+  - a failed or partial menu poll no longer fails the whole update, and each
+    menu value keeps its last reading for up to 15 minutes;
+  - the extended menu request is retried once before falling back;
+  - up to 3 failed polls in a row are ridden out with the previous values
+    before entities become unavailable.
+- Diagnostics include poll statistics (menu polls ok/failed, failed updates).
+
 ## 0.1.15
 
 - Add a **defrost** binary sensor, on while the heat pump mode reports Defrost.

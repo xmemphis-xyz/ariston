@@ -14,6 +14,9 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+# Failed polls in a row tolerated before entities become unavailable.
+MAX_TOLERATED_FAILURES = 3
+
 
 class DeviceDataUpdateCoordinator(DataUpdateCoordinator):
     """Manages polling for state changes from the device."""
@@ -32,7 +35,38 @@ class DeviceDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER,
             name=f"{DOMAIN}-{device.name}-{coordinator_name}",
             update_interval=timedelta(seconds=scan_interval_seconds),
-            update_method=async_update_state,
+            update_method=self._async_update_tolerant,
         )
 
         self.device = device
+        self._async_update_state = async_update_state
+        self._consecutive_failures = 0
+        self.failed_updates = 0
+        self.skipped_failures = 0
+
+    async def _async_update_tolerant(self):
+        """Keep the last values through short Ariston cloud outages.
+
+        The cloud often fails a single poll (HTTP 500, timeout). Entities
+        stay available with their previous values until
+        MAX_TOLERATED_FAILURES polls in a row fail; then the error is raised
+        and entities become unavailable as usual.
+        """
+        try:
+            result = await self._async_update_state()
+        except Exception as err:
+            self._consecutive_failures += 1
+            self.failed_updates += 1
+            if self.last_update_success and self._consecutive_failures <= MAX_TOLERATED_FAILURES:
+                self.skipped_failures += 1
+                _LOGGER.debug(
+                    "%s: update failed (%s), keeping previous values (%s/%s)",
+                    self.name,
+                    err,
+                    self._consecutive_failures,
+                    MAX_TOLERATED_FAILURES,
+                )
+                return self.data
+            raise
+        self._consecutive_failures = 0
+        return result
