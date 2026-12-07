@@ -33,6 +33,9 @@ _LOGGER = logging.getLogger(__name__)
 # Unknown weather codes already reported, so the log is not flooded.
 _UNKNOWN_WEATHER_CODES_LOGGED: set = set()
 
+# Heat pump mode (menu item 340) values meaning "Defrost".
+HEAT_PUMP_DEFROST_MODES = frozenset({9, 17})
+
 
 class AristonGalevoDevice(AristonDevice):
     """Class representing a physical device, it's state and properties."""
@@ -877,6 +880,12 @@ class AristonGalevoDevice(AristonDevice):
             if text is not None:
                 return str(text)
         return str(int(value))
+
+    @property
+    def is_defrost_active(self) -> bool:
+        """Whether the heat pump is defrosting (heat pump mode 9 or 17)"""
+        value = self.get_menu_item_value(MenuItemNames.HEAT_PUMP_MODE)
+        return value is not None and int(value) in HEAT_PUMP_DEFROST_MODES
 
     def has_menu_item(self, menu_item_id: int) -> bool:
         """Whether the cloud returned a value for this menu item"""

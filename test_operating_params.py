@@ -138,6 +138,12 @@ class MenuItemValueTests(unittest.TestCase):
         self.assertTrue(device.has_menu_item(348))
         self.assertFalse(device.has_menu_item(124))
 
+    def test_defrost(self):
+        for value, expected in ((9.0, True), (17.0, True), (3.0, False), (1.0, False)):
+            device = _device([], [{"id": 340, "value": value}])
+            self.assertEqual(device.is_defrost_active, expected, value)
+        self.assertFalse(_device([]).is_defrost_active)
+
     def test_room_sensor(self):
         device = _device([])
         device.features = {"zones": [{"num": 1, "roomSens": False}, {"num": 2, "roomSens": True}]}

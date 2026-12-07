@@ -60,7 +60,9 @@ API_USER_AGENT: Final[str] = "api_user_agent"
 MENU_SCAN_RESULT: Final[str] = "menu_scan_result"
 MENU_SCAN_FILE: Final[str] = "ariston_nimbus_menu_scan.json"
 
-DEFAULT_SCAN_INTERVAL_SECONDS: Final[int] = 180
+DEFAULT_SCAN_INTERVAL_SECONDS: Final[int] = 60
+# Lower values risk HTTP 429 rate limiting by the Ariston cloud.
+MIN_SCAN_INTERVAL_SECONDS: Final[int] = 30
 DEFAULT_ENERGY_SCAN_INTERVAL_MINUTES: Final[int] = 60
 DEFAULT_BUS_ERRORS_SCAN_INTERVAL_SECONDS: Final[int] = 600
 
@@ -695,6 +697,17 @@ ARISTON_BINARY_SENSOR_TYPES: list[AristonBinarySensorEntityDescription] = [
         get_is_available=lambda entity: (
             entity.device.antilegionella_on_off_value is not None
         ),
+        system_types=[SystemType.GALEVO],
+    ),
+    AristonBinarySensorEntityDescription(
+        key="Defrost",
+        name=f"{NAME} defrost",
+        icon="mdi:snowflake-melt",
+        skip_if_unavailable=True,
+        get_is_available=lambda entity: entity.device.has_menu_item(
+            MenuItemNames.HEAT_PUMP_MODE
+        ),
+        get_is_on=lambda entity: entity.device.is_defrost_active,
         system_types=[SystemType.GALEVO],
     ),
     AristonBinarySensorEntityDescription(

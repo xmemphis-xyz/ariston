@@ -27,6 +27,7 @@ From the technical menu (verified on a Nimbus Compact S NET R32):
   **CH flow temperature**
 - **zone humidity N** — only for zones with a humidity sensor
 - **CH backup resistance**, **HV input 1**
+- **defrost** — on while the heat pump is defrosting
 
 Entities whose value the cloud does not report for your device are not
 created.

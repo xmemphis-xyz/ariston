@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+
+- Add a **defrost** binary sensor, on while the heat pump mode reports Defrost.
+- Poll the heat pump every 60 s by default (was 180 s), so short defrost cycles
+  are less likely to be missed. The interval can be changed in the integration
+  options; the minimum is now 30 s to avoid Ariston cloud rate limiting.
+
 ## 0.1.14
 
 - Add heat-pump operating sensors read from the technical menu (found with the
