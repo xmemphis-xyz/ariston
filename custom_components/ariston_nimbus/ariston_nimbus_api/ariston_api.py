@@ -63,6 +63,7 @@ class AristonAPI:
         self.__user_agent = user_agent
         self.__max_retries = max_retries
         self.__menu_fallback_logged = False
+        self.last_menu_extended_ok = False
 
     @staticmethod
     def __retry_after_seconds(header_value: Optional[str], retry_count: int) -> float:
@@ -739,8 +740,10 @@ class AristonAPI:
                 await asyncio.sleep(2)
                 items = await self._async_get_no_retry(url)
             if isinstance(items, list):
+                self.last_menu_extended_ok = True
                 return items
         except ConnectionException as err:
+            self.last_menu_extended_ok = False
             if not self.__menu_fallback_logged:
                 self.__menu_fallback_logged = True
                 _LOGGER.warning(

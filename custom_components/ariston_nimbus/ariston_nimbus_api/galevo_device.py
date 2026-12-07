@@ -135,6 +135,22 @@ class AristonGalevoDevice(AristonDevice):
         self._merge_menu_items(menu_items)
         self._update_state()
 
+    async def async_ensure_menu_items(self, attempts: int = 3, delay: float = 5) -> None:
+        """Retry the extended menu request at startup until it succeeds.
+
+        Which menu-based entities are created depends on the data present at
+        setup, so one failed cloud request must not drop them.
+        """
+        for _ in range(attempts):
+            if getattr(self.api, "last_menu_extended_ok", True):
+                return
+            await asyncio.sleep(delay)
+            try:
+                items = await self.api.async_get_menu_items(self.gw)
+            except Exception as err:  # noqa: BLE001 - best effort
+                items = err
+            self._merge_menu_items(items)
+
     def _merge_menu_items(self, new_items: Any, now: Optional[float] = None) -> None:
         """Merge freshly polled menu items with recent ones.
 

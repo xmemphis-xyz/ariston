@@ -333,7 +333,7 @@ ARISTON_SENSOR_TYPES: list[AristonSensorEntityDescription] = [
         key=str(MenuItemNames.HEAT_PUMP_MODE),
         name=f"{NAME} heat pump mode",
         icon="mdi:heat-pump",
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.HEAT_PUMP_MODE
         ),
@@ -349,7 +349,7 @@ ARISTON_SENSOR_TYPES: list[AristonSensorEntityDescription] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.HP_OUTSIDE_AIR_TEMP
         ),
@@ -365,7 +365,7 @@ ARISTON_SENSOR_TYPES: list[AristonSensorEntityDescription] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.HP_WATER_FLOW_TEMP
         ),
@@ -381,7 +381,7 @@ ARISTON_SENSOR_TYPES: list[AristonSensorEntityDescription] = [
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.CH_FLOW_TEMP_MENU
         ),
@@ -703,7 +703,7 @@ ARISTON_BINARY_SENSOR_TYPES: list[AristonBinarySensorEntityDescription] = [
         key="Defrost",
         name=f"{NAME} defrost",
         icon="mdi:snowflake-melt",
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.HEAT_PUMP_MODE
         ),
@@ -714,7 +714,7 @@ ARISTON_BINARY_SENSOR_TYPES: list[AristonBinarySensorEntityDescription] = [
         key=str(MenuItemNames.CH_BACKUP_RESISTANCE_1),
         name=f"{NAME} CH backup resistance",
         icon="mdi:radiator",
-        skip_if_unavailable=True,
+        device_features=[DeviceFeatures.HP_SYS],
         get_is_available=lambda entity: entity.device.has_menu_item(
             MenuItemNames.CH_BACKUP_RESISTANCE_1
         ),

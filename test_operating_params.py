@@ -181,6 +181,36 @@ class MenuMergeTests(unittest.TestCase):
         self.assertTrue(device.is_defrost_active)
 
 
+class EnsureMenuItemsTests(unittest.TestCase):
+    """Startup retries the extended menu until it succeeds."""
+
+    def test_retries_until_ok(self):
+        class Api:
+            last_menu_extended_ok = False
+            calls = 0
+
+            async def async_get_menu_items(self, gw):
+                Api.calls += 1
+                if Api.calls < 2:
+                    return [{"id": 119, "value": 90}]
+                self.last_menu_extended_ok = True
+                return [{"id": 340, "value": 3.0}]
+
+        device = AristonGalevoDevice(Api(), {"gw": "GW"})
+        asyncio.run(device.async_ensure_menu_items(attempts=3, delay=0))
+        self.assertEqual(Api.calls, 2)
+        self.assertTrue(device.has_menu_item(340))
+
+    def test_no_retry_when_ok(self):
+        class Api:
+            last_menu_extended_ok = True
+
+            async def async_get_menu_items(self, gw):
+                raise AssertionError("should not be called")
+
+        asyncio.run(AristonGalevoDevice(Api(), {"gw": "GW"}).async_ensure_menu_items(delay=0))
+
+
 class MenuPollingFallbackTests(unittest.TestCase):
     """A rejected extended menu request falls back to the basic items."""
 

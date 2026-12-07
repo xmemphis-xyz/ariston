@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.17
+
+- Fix heat-pump sensors disappearing ("no longer being provided") after a restart
+  when the first technical-menu request to the Ariston cloud failed. Heat pump
+  mode, defrost, heat pump outside air / water flow temperature, CH flow
+  temperature and CH backup resistance are now always created on heat-pump
+  systems and become available as soon as the cloud returns their values.
+- At startup the extended menu request is retried up to 3 times before entities
+  are set up. Existing entity IDs and history are kept.
+
 ## 0.1.16
 
 - Fix operating sensors flickering to unavailable. The Ariston cloud often
