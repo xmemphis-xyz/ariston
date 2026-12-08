@@ -25,7 +25,7 @@
       "init": {
         "data": {
           "extra_energy_features": "Extra energy related entities",
-          "scan_interval": "Scan interval (seconds, min. 30)",
+          "scan_interval": "Scan interval (seconds, min. 60)",
           "energy_scan_interval": "Energy Scan Interval (minutes)",
           "bus_errors_scan_interval": "Bus Errors Scan Interval (seconds)"
         },

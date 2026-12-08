@@ -60,9 +60,9 @@ API_USER_AGENT: Final[str] = "api_user_agent"
 MENU_SCAN_RESULT: Final[str] = "menu_scan_result"
 MENU_SCAN_FILE: Final[str] = "ariston_nimbus_menu_scan.json"
 
-DEFAULT_SCAN_INTERVAL_SECONDS: Final[int] = 60
+DEFAULT_SCAN_INTERVAL_SECONDS: Final[int] = 180
 # Lower values risk HTTP 429 rate limiting by the Ariston cloud.
-MIN_SCAN_INTERVAL_SECONDS: Final[int] = 30
+MIN_SCAN_INTERVAL_SECONDS: Final[int] = 60
 DEFAULT_ENERGY_SCAN_INTERVAL_MINUTES: Final[int] = 60
 DEFAULT_BUS_ERRORS_SCAN_INTERVAL_SECONDS: Final[int] = 600
 

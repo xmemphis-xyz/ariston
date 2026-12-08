@@ -15,7 +15,8 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parent / "custom_components" / "ariston_nimbus")
 )
 
-from ariston_nimbus_api.ariston_api import AristonAPI, ConnectionException  # noqa: E402
+from ariston_nimbus_api.ariston_api import AristonAPI, ConnectionException, RateLimitedException  # noqa: E402
+import ariston_nimbus_api.ariston_api as api_module  # noqa: E402
 from ariston_nimbus_api.galevo_device import AristonGalevoDevice  # noqa: E402
 from runpy import run_path  # noqa: E402
 
@@ -179,6 +180,63 @@ class MenuMergeTests(unittest.TestCase):
         device._merge_menu_items([{"id": 340, "value": 3.0}], now=0)
         device._merge_menu_items([{"id": 340, "value": 9.0}], now=60)
         self.assertTrue(device.is_defrost_active)
+
+
+class FakeResponse:
+    def __init__(self, status):
+        self.status = status
+        self.ok = status < 400
+        self.headers = {}
+        self.content_length = 0
+
+        class C:
+            async def read(self_inner):
+                return b"Requests are blocked"
+        self.content = C()
+
+
+class FakeSession:
+    calls = 0
+    status = 429
+
+    def __init__(self, *a, **k):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+    async def request(self, *a, **k):
+        FakeSession.calls += 1
+        return FakeResponse(FakeSession.status)
+
+
+class RateLimitTests(unittest.TestCase):
+    """HTTP 429 pauses all requests instead of retrying."""
+
+    def setUp(self):
+        api_module.aiohttp.ClientSession = FakeSession
+        api_module.aiohttp.ClientTimeout = lambda **k: None
+        FakeSession.calls = 0
+        FakeSession.status = 429
+        self.api = AristonAPI("u", "p")
+
+    def test_429_no_retry_and_cooldown(self):
+        with self.assertRaises(RateLimitedException):
+            asyncio.run(self.api._async_get("https://x/menuItems"))
+        self.assertEqual(FakeSession.calls, 1)
+        self.assertGreater(self.api.blocked_until, 0)
+        # During the pause nothing is sent at all.
+        with self.assertRaises(RateLimitedException):
+            asyncio.run(self.api._async_post("https://x/set", {}))
+        self.assertEqual(FakeSession.calls, 1)
+
+    def test_menu_items_do_not_fall_back_when_blocked(self):
+        with self.assertRaises(RateLimitedException):
+            asyncio.run(self.api.async_get_menu_items("GW"))
+        self.assertEqual(FakeSession.calls, 1)
 
 
 class FailedPollKeepsDataTests(unittest.TestCase):

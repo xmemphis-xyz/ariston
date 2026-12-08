@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.19
+
+- Handle Ariston cloud blocking ("429 Requests are blocked"): instead of retrying,
+  the integration pauses all requests for 5 minutes (doubling up to 60 minutes
+  on repeated blocks). Retries only extended the block. Controls used during the
+  pause fail immediately with a clear message.
+- Poll every 180 s by default again (was 60 s in 0.1.15); the minimum interval in
+  the options is now 60 s. The higher request rate contributed to the blocking.
+
 ## 0.1.18
 
 - Fix a regression from 0.1.16: after a failed Ariston cloud poll the device data

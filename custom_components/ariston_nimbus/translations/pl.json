@@ -24,7 +24,7 @@
       "init": {
         "data": {
           "extra_energy_features": "Dodatkowe encje związane z energią",
-          "scan_interval": "Interwał odpytywania (sekundy, min. 30)",
+          "scan_interval": "Interwał odpytywania (sekundy, min. 60)",
           "energy_scan_interval": "Interwał skanowania energii (minuty)",
           "bus_errors_scan_interval": "Interwał skanowania błędów magistrali (sekundy)"
         },

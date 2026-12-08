@@ -44,6 +44,16 @@ class ConnectionException(Exception):
     """When can not connect to Ariston cloud"""
 
 
+class RateLimitedException(ConnectionException):
+    """The Ariston cloud is blocking requests (HTTP 429)"""
+
+
+# After HTTP 429 ("Requests are blocked") no request is sent for a while:
+# retrying only extends the block. The pause doubles on repeated blocks.
+RATE_LIMIT_COOLDOWN_MIN_SECONDS = 5 * 60
+RATE_LIMIT_COOLDOWN_MAX_SECONDS = 60 * 60
+
+
 class AristonAPI:
     """Ariston API class"""
 
@@ -63,6 +73,8 @@ class AristonAPI:
         self.__user_agent = user_agent
         self.__max_retries = max_retries
         self.__menu_fallback_logged = False
+        self.blocked_until = 0.0
+        self.__cooldown_seconds = 0.0
         self.last_menu_extended_ok = False
 
     @staticmethod
@@ -735,6 +747,8 @@ class AristonAPI:
         try:
             try:
                 items = await self._async_get_no_retry(url)
+            except RateLimitedException:
+                raise
             except ConnectionException:
                 # Transient cloud errors are common; one quick retry.
                 await asyncio.sleep(2)
@@ -742,6 +756,8 @@ class AristonAPI:
             if isinstance(items, list):
                 self.last_menu_extended_ok = True
                 return items
+        except RateLimitedException:
+            raise
         except ConnectionException as err:
             self.last_menu_extended_ok = False
             if not self.__menu_fallback_logged:
@@ -1026,6 +1042,12 @@ class AristonAPI:
         ``retry_errors=False`` makes server/client errors fail immediately
         (no backoff, no error log); used for probing optional data.
         """
+        remaining = self.blocked_until - time.monotonic()
+        if remaining > 0:
+            raise RateLimitedException(
+                "Ariston cloud is blocking requests (HTTP 429); next attempt "
+                f"in about {int(remaining // 60) + 1} min"
+            )
         headers: dict[str, Any] = {
             "User-Agent": self.__user_agent,
             "ar.authToken": self.__token,
@@ -1066,27 +1088,23 @@ class AristonAPI:
                         return None
                     case 429:
                         content = await response.content.read()
-                        if retry_count >= self.__max_retries:
-                            raise ConnectionException(response.status, content)
-                        wait_seconds = self.__retry_after_seconds(
-                            response.headers.get("Retry-After"), retry_count
+                        self.__cooldown_seconds = min(
+                            RATE_LIMIT_COOLDOWN_MAX_SECONDS,
+                            max(
+                                RATE_LIMIT_COOLDOWN_MIN_SECONDS,
+                                self.__cooldown_seconds * 2,
+                            ),
                         )
+                        self.blocked_until = time.monotonic() + self.__cooldown_seconds
                         _LOGGER.warning(
-                            "Ariston cloud rate-limited request (429), "
-                            "retrying in %s s (attempt %s/%s)",
-                            wait_seconds,
-                            retry_count + 1,
-                            self.__max_retries,
+                            "Ariston cloud is blocking requests (429: %s); "
+                            "pausing all requests for %s min",
+                            content[:100],
+                            int(self.__cooldown_seconds // 60),
                         )
-                        await asyncio.sleep(wait_seconds)
-                        return await self.__async_request(
-                            method,
-                            path,
-                            params,
-                            body,
-                            is_retry,
-                            retry_count + 1,
-                            retry_errors,
+                        raise RateLimitedException(
+                            "Ariston cloud is blocking requests (HTTP 429); next "
+                            f"attempt in about {int(self.__cooldown_seconds // 60)} min"
                         )
                     case _ if response.status >= 500:
                         if not retry_errors:
@@ -1132,6 +1150,7 @@ class AristonAPI:
                             )
                         raise ConnectionException(response.status)
 
+            self.__cooldown_seconds = 0.0
             if response.content_length and response.content_length > 0:
                 json = await response.json()
                 _LOGGER.debug("Response %s", json)
