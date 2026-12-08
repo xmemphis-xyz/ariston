@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.18
+
+- Fix a regression from 0.1.16: after a failed Ariston cloud poll the device data
+  was replaced by the error, so setting the DHW temperature, DHW boost and other
+  controls failed with `'ConnectionException' object has no attribute 'get'`
+  until the next successful poll. The last good data is now kept.
+
 ## 0.1.17
 
 - Fix heat-pump sensors disappearing ("no longer being provided") after a restart

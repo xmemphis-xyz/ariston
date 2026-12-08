@@ -181,6 +181,27 @@ class MenuMergeTests(unittest.TestCase):
         self.assertTrue(device.is_defrost_active)
 
 
+class FailedPollKeepsDataTests(unittest.TestCase):
+    """Regression: a failed cloud poll must not replace device data (v0.1.16 bug)."""
+
+    def test_failed_properties_poll(self):
+        class Api:
+            async def async_get_properties(self, *a):
+                raise ConnectionException(500)
+
+            async def async_get_menu_items(self, gw):
+                return []
+
+        device = AristonGalevoDevice(Api(), {"gw": "GW"})
+        device.features = {"zones": []}
+        device.data = {"items": [{"id": "DhwTemp", "zone": 0, "value": 45, "min": 35, "max": 65}]}
+        with self.assertRaises(ConnectionException):
+            asyncio.run(device.async_update_state())
+        self.assertIsInstance(device.data, dict)
+        self.assertEqual(device.water_heater_target_temperature, 45)
+        self.assertEqual(device.water_heater_maximum_temperature, 65)
+
+
 class EnsureMenuItemsTests(unittest.TestCase):
     """Startup retries the extended menu until it succeeds."""
 

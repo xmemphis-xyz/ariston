@@ -120,7 +120,7 @@ class AristonGalevoDevice(AristonDevice):
         if len(self.features) == 0:
             await self.async_get_features()
 
-        (self.data, menu_items) = await asyncio.gather(
+        (data, menu_items) = await asyncio.gather(
             self.api.async_get_properties(
                 self.gw,
                 self.features,
@@ -130,8 +130,11 @@ class AristonGalevoDevice(AristonDevice):
             self.api.async_get_menu_items(self.gw),
             return_exceptions=True,
         )
-        if isinstance(self.data, BaseException):
-            raise self.data
+        if isinstance(data, BaseException):
+            # Keep the last good data: a failed poll must never replace it.
+            raise data
+        if isinstance(data, dict):
+            self.data = data
         self._merge_menu_items(menu_items)
         self._update_state()
 
@@ -896,7 +899,7 @@ class AristonGalevoDevice(AristonDevice):
         return next(
             (
                 item.get(item_value)
-                for item in self.data.get("items", [])
+                for item in (self.data.get("items", []) if isinstance(self.data, dict) else [])
                 if item.get("id") == item_id
                 and item.get(PropertyType.ZONE) == zone_number
             ),
