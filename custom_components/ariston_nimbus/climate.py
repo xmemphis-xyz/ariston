@@ -85,7 +85,7 @@ class AristonThermostat(AristonEntity, ClimateEntity):
         return "mdi:radiator-off"
 
     @property
-    def temperature_unit(self) -> str:
+    def native_temperature_unit(self) -> str:
         """Return the temperature units for the device."""
         return self.device.get_measured_temp_unit(self.zone)
 
@@ -110,7 +110,7 @@ class AristonThermostat(AristonEntity, ClimateEntity):
         return self.device.get_target_temp_step(self.zone)
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the reported current temperature for the device.
 
         Zones without a room sensor report 0 °C; show "unknown" instead.
@@ -125,7 +125,7 @@ class AristonThermostat(AristonEntity, ClimateEntity):
         return value
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the target temperature for the device."""
         return self.device.get_target_temp_value(self.zone)
 
@@ -309,3 +309,11 @@ class AristonThermostat(AristonEntity, ClimateEntity):
 
         await self.device.async_set_comfort_temp(temperature, self.zone)
         self.async_write_ha_state()
+
+
+# Home Assistant 2026.x renamed these properties to native_*; on older versions
+# the base class lacks them, so expose the legacy names as aliases there.
+if not hasattr(ClimateEntity, "native_current_temperature"):
+    AristonThermostat.temperature_unit = property(lambda self: self.native_temperature_unit)
+    AristonThermostat.current_temperature = property(lambda self: self.native_current_temperature)
+    AristonThermostat.target_temperature = property(lambda self: self.native_target_temperature)

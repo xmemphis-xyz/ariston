@@ -75,7 +75,7 @@ class AristonWaterHeater(AristonEntity, WaterHeaterEntity):
         return "mdi:water-pump"
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         """Return the temperature."""
         return self.device.water_heater_current_temperature
 
@@ -85,7 +85,7 @@ class AristonWaterHeater(AristonEntity, WaterHeaterEntity):
         return self.device.water_heater_minimum_temperature
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         """Return the temperature we try to reach."""
         return self.device.water_heater_target_temperature
 
@@ -100,7 +100,7 @@ class AristonWaterHeater(AristonEntity, WaterHeaterEntity):
         return 1 / 10**self.device.water_heater_temperature_decimals
 
     @property
-    def temperature_unit(self):
+    def native_temperature_unit(self):
         """Return the unit of measurement."""
         return self.device.water_heater_temperature_unit
 
@@ -155,3 +155,11 @@ class AristonWaterHeater(AristonEntity, WaterHeaterEntity):
     async def async_turn_on(self, **kwargs) -> None:
         """Turn the water heater on."""
         await self.device.async_set_power(True)
+
+
+# Home Assistant 2026.x renamed these properties to native_*; on older versions
+# the base class lacks them, so expose the legacy names as aliases there.
+if not hasattr(WaterHeaterEntity, "native_current_temperature"):
+    AristonWaterHeater.temperature_unit = property(lambda self: self.native_temperature_unit)
+    AristonWaterHeater.current_temperature = property(lambda self: self.native_current_temperature)
+    AristonWaterHeater.target_temperature = property(lambda self: self.native_target_temperature)

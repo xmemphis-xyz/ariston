@@ -548,7 +548,7 @@ class AristonAPI:
                     if retry_count >= self.__max_retries:
                         raise ConnectionException(response.status_code)
                     wait_seconds = self.__backoff_seconds(retry_count)
-                    _LOGGER.warning(
+                    _LOGGER.debug(
                         "Ariston cloud returned %s, retrying in %s s "
                         "(attempt %s/%s)",
                         response.status_code,
@@ -1130,7 +1130,7 @@ class AristonAPI:
                             )
                             raise ConnectionException(response.status)
                         wait_seconds = self.__backoff_seconds(retry_count)
-                        _LOGGER.warning(
+                        _LOGGER.debug(
                             "Ariston cloud returned %s, retrying in %s s "
                             "(attempt %s/%s)",
                             response.status,

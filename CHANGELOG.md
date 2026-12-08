@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.20
+
+- Log a single failed Ariston cloud request that succeeds on retry at debug level
+  instead of a warning; an error is still logged when all retries fail.
+- Thermostat and water heater use the `native_temperature_unit`,
+  `native_current_temperature` and `native_target_temperature` properties
+  (the old names stop working in Home Assistant 2027.11). Older Home Assistant
+  versions keep working through compatibility aliases.
+
 ## 0.1.19
 
 - Handle Ariston cloud blocking ("429 Requests are blocked"): instead of retrying,
