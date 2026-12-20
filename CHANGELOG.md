@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.22
+
+- New configuration select "heating flow offset list": choose the heating curve
+  offset (parallel shift) from a list of the values the heat pump allows
+  (min to max by its step, e.g. -7 … +7), instead of a slider.
+- The "heating flow offset" number entity is shown as an input box instead of a
+  slider.
+
 ## 0.1.21
 
 - New configuration switch "automatic thermoregulation" (the Ariston AUTO

@@ -26,7 +26,7 @@ from .ariston_nimbus_api.const import (
 )
 from homeassistant.components.binary_sensor import BinarySensorEntityDescription
 from homeassistant.components.climate import ClimateEntityDescription
-from homeassistant.components.number import NumberEntityDescription
+from homeassistant.components.number import NumberEntityDescription, NumberMode
 from homeassistant.components.select import SelectEntityDescription
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -1055,6 +1055,7 @@ ARISTON_NUMBER_TYPES: list[AristonNumberEntityDescription] = [
         key=ThermostatProperties.HEATING_FLOW_OFFSET,
         name=f"{NAME} heating flow offset",
         icon="mdi:progress-wrench",
+        mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
         zone=True,
         max_zones=1,
@@ -1101,7 +1102,54 @@ ARISTON_NUMBER_TYPES: list[AristonNumberEntityDescription] = [
     ),
 ]
 
+def _first_zone(device) -> int:
+    """First thermostat zone of the device (the offset is set per zone)."""
+    zones = device.zone_numbers
+    return zones[0] if zones else 1
+
+
+def _fmt_offset(value) -> str:
+    """Offset option label: whole numbers without decimals, sign for positives."""
+    value = float(value)
+    text = f"{value:g}" if value == int(value) else f"{value:.1f}"
+    return f"+{text}" if value > 0 else text
+
+
+def _heating_flow_offset_options(entity) -> list[str]:
+    """All offset values allowed by the device, from min to max by step."""
+    zone = _first_zone(entity.device)
+    low = entity.device.get_heating_flow_offset_min(zone)
+    high = entity.device.get_heating_flow_offset_max(zone)
+    step = entity.device.get_heating_flow_offset_step(zone) or 1
+    if low is None or high is None:
+        current = _heating_flow_offset_current(entity)
+        return [current] if current is not None else []
+    count = int(round((float(high) - float(low)) / float(step)))
+    options = [_fmt_offset(float(low) + i * float(step)) for i in range(count + 1)]
+    current = _heating_flow_offset_current(entity)
+    if current is not None and current not in options:
+        options.append(current)
+    return options
+
+
+def _heating_flow_offset_current(entity) -> str | None:
+    value = entity.device.get_heating_flow_offset_value(_first_zone(entity.device))
+    return None if value is None else _fmt_offset(value)
+
+
 ARISTON_SELECT_TYPES: list[AristonSelectEntityDescription] = [
+    AristonSelectEntityDescription(
+        key=f"{ThermostatProperties.HEATING_FLOW_OFFSET}_select",
+        name=f"{NAME} heating flow offset list",
+        icon="mdi:format-list-numbered",
+        entity_category=EntityCategory.CONFIG,
+        get_current_option=_heating_flow_offset_current,
+        get_options=_heating_flow_offset_options,
+        select_option=lambda entity, option: entity.device.async_set_heating_flow_offset(
+            float(option), _first_zone(entity.device)
+        ),
+        system_types=[SystemType.GALEVO],
+    ),
     AristonSelectEntityDescription(
         key=DeviceProperties.HYBRID_MODE,
         name=f"{NAME} hybrid mode",
