@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.21
+
+- New configuration switch "automatic thermoregulation" (the Ariston AUTO
+  function, `AutomaticThermoregulation`). When on, the heat pump calculates the
+  heating flow temperature from the heating curve; when off, it heats to a fixed
+  flow temperature. Changes are recorded in the entity history.
+
 ## 0.1.20
 
 - Log a single failed Ariston cloud request that succeeds on retry at debug level
