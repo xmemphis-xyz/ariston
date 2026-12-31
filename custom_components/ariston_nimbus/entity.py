@@ -46,6 +46,8 @@ class AristonEntity(CoordinatorEntity, ABC):
         not apply (e.g. a heat-pump-only sensor on a BSB device that
         is actually a gas boiler).
         """
+        if self.entity_description.available_without_data:
+            return True
         if not super().available:
             return False
         if self.entity_description.get_is_available is not None:

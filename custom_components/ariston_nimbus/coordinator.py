@@ -9,6 +9,7 @@ import logging
 from .ariston_nimbus_api.base_device import AristonBaseDevice
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
@@ -43,6 +44,10 @@ class DeviceDataUpdateCoordinator(DataUpdateCoordinator):
         self._consecutive_failures = 0
         self.failed_updates = 0
         self.skipped_failures = 0
+        # Time of the last poll that returned fresh data from the cloud, and
+        # of the last poll attempt (successful or not).
+        self.last_success_time = None
+        self.last_attempt_time = None
 
     async def _async_update_tolerant(self):
         """Keep the last values through short Ariston cloud outages.
@@ -52,6 +57,7 @@ class DeviceDataUpdateCoordinator(DataUpdateCoordinator):
         MAX_TOLERATED_FAILURES polls in a row fail; then the error is raised
         and entities become unavailable as usual.
         """
+        self.last_attempt_time = dt_util.utcnow()
         try:
             result = await self._async_update_state()
         except Exception as err:
@@ -69,4 +75,10 @@ class DeviceDataUpdateCoordinator(DataUpdateCoordinator):
                 return self.data
             raise
         self._consecutive_failures = 0
+        self.last_success_time = dt_util.utcnow()
         return result
+
+    @property
+    def consecutive_failures(self) -> int:
+        """Failed polls in a row since the last successful one."""
+        return self._consecutive_failures

@@ -91,6 +91,8 @@ class AristonBaseEntityDescription(EntityDescription):
     # Do not create the entity when get_is_available is False at setup,
     # i.e. the cloud does not report this value for the device at all.
     skip_if_unavailable: bool = False
+    # Stay available while the cloud is unreachable (e.g. the last sync time).
+    available_without_data: bool = False
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -226,6 +228,63 @@ ARISTON_WATER_HEATER_TYPES: list[AristonWaterHeaterEntityDescription] = [
 ]
 
 ARISTON_SENSOR_TYPES: list[AristonSensorEntityDescription] = [
+    AristonSensorEntityDescription(
+        key="LastSync",
+        name=f"{NAME} last sync",
+        icon="mdi:cloud-sync-outline",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        available_without_data=True,
+        get_native_value=lambda entity: entity.coordinator.last_success_time,
+        extra_states=[
+            {
+                EXTRA_STATE_ATTRIBUTE: "last_attempt",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: (
+                    entity.coordinator.last_attempt_time.isoformat()
+                    if entity.coordinator.last_attempt_time
+                    else None
+                ),
+            },
+            {
+                EXTRA_STATE_ATTRIBUTE: "consecutive_failures",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: (
+                    entity.coordinator.consecutive_failures
+                ),
+            },
+            {
+                EXTRA_STATE_ATTRIBUTE: "failed_updates",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: (
+                    entity.coordinator.failed_updates
+                ),
+            },
+            {
+                EXTRA_STATE_ATTRIBUTE: "scan_interval_seconds",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: (
+                    int(entity.coordinator.update_interval.total_seconds())
+                    if entity.coordinator.update_interval
+                    else None
+                ),
+            },
+        ],
+    ),
+    AristonSensorEntityDescription(
+        key="EnergyLastSync",
+        name=f"{NAME} energy last sync",
+        icon="mdi:cloud-sync-outline",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        coordinator=ENERGY_COORDINATOR,
+        available_without_data=True,
+        get_native_value=lambda entity: entity.coordinator.last_success_time,
+        extra_states=[
+            {
+                EXTRA_STATE_ATTRIBUTE: "consecutive_failures",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: (
+                    entity.coordinator.consecutive_failures
+                ),
+            },
+        ],
+    ),
     AristonSensorEntityDescription(
         key=DeviceProperties.WEATHER,
         name=f"{NAME} weather",
