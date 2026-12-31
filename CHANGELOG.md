@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.23
+
+- New diagnostic sensor "last sync" (timestamp): when the integration last
+  received fresh data from the Ariston cloud. Failed polls do not move it, so it
+  shows how old the values are while the cloud is unreachable. It stays available
+  during outages. Attributes: last attempt, consecutive failures, failed updates,
+  scan interval.
+- Metered devices also get "energy last sync" for the energy data.
+
 ## 0.1.22
 
 - New configuration select "heating flow offset list": choose the heating curve

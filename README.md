@@ -12,6 +12,13 @@ The Python API dependency is pinned to the tested companion branch commit until 
 
 ## Operating parameters
 
+All devices expose a **last sync** sensor (diagnostic, timestamp): the time of the
+last poll that returned fresh data from the Ariston cloud. During short cloud
+outages the other entities keep their previous values, so this tells you how old
+they are. Attributes: `last_attempt`, `consecutive_failures`, `failed_updates`,
+`scan_interval_seconds`. Metered devices also get **energy last sync** for the
+energy data.
+
 GALEVO devices also expose:
 
 - **heat generator on** — the cloud's `IsFlameOn` status (on heat pumps it
